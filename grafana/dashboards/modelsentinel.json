@@ -1,0 +1,40 @@
+{
+  "id": null,
+  "uid": "modelsentinel-overview",
+  "title": "ModelSentinel Overview",
+  "tags": ["modelsentinel", "mlops"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Predictions served",
+      "type": "stat",
+      "gridPos": {"h": 5, "w": 6, "x": 0, "y": 0},
+      "targets": [{"expr": "sum(modelsentinel_predictions_total)", "refId": "A"}]
+    },
+    {
+      "id": 2,
+      "title": "Prediction latency (p95)",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 6, "y": 0},
+      "targets": [{"expr": "histogram_quantile(0.95, sum by (le) (rate(modelsentinel_prediction_latency_seconds_bucket[5m])))", "refId": "A"}]
+    },
+    {
+      "id": 3,
+      "title": "Data drift alerts",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 5},
+      "targets": [{"expr": "increase(modelsentinel_drift_alerts_total[5m])", "refId": "A"}]
+    },
+    {
+      "id": 4,
+      "title": "Model promotions and rejections",
+      "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 5},
+      "targets": [{"expr": "sum by (result) (increase(modelsentinel_promotions_total[5m]))", "refId": "A"}]
+    }
+  ]
+}

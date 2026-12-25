@@ -1,0 +1,22 @@
+data:
+  seed: 42
+  train_rows: 800
+  reference_rows: 250
+  evaluation_rows: 250
+  monitoring_rows: 250
+
+model:
+  n_estimators: 120
+  min_samples_leaf: 2
+
+monitoring:
+  drift_share_threshold: 0.25
+  performance_mae_multiplier: 1.2
+  min_labeled_rows: 30
+
+retraining:
+  enabled: true
+
+promotion:
+  max_acceptable_mae: 20000
+  max_relative_mae_increase: 0.0

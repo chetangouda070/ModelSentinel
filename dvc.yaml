@@ -1,0 +1,54 @@
+stages:
+  prepare:
+    cmd: python -m modelsentinel.cli prepare
+    deps:
+      - data/raw/housing.csv
+      - modelsentinel/data.py
+      - modelsentinel/cli.py
+    params:
+      - data
+    outs:
+      - data/processed
+
+  train:
+    cmd: python -m modelsentinel.cli train
+    deps:
+      - data/processed/train.csv
+      - data/processed/evaluation.csv
+      - data/processed/reference.csv
+      - modelsentinel/training.py
+      - modelsentinel/lifecycle.py
+    params:
+      - data.seed
+      - model
+    outs:
+      - models/versions/baseline
+      - models/approved.json
+    metrics:
+      - reports/baseline_metrics.json:
+          cache: false
+
+  feature_drift:
+    cmd: python -m modelsentinel.cli drift --batch data/processed/feature_drift.csv
+    deps:
+      - models/approved.json
+      - models/versions/baseline
+      - data/processed/feature_drift.csv
+      - modelsentinel/drift.py
+    params:
+      - monitoring.drift_share_threshold
+    outs:
+      - reports/data_drift
+
+  labelled_performance:
+    cmd: python -m modelsentinel.cli evaluate-batch --batch data/processed/concept_drift.csv
+    deps:
+      - data/processed/concept_drift.csv
+      - models/approved.json
+      - models/versions/baseline
+      - modelsentinel/lifecycle.py
+    params:
+      - monitoring.performance_mae_multiplier
+    metrics:
+      - reports/monitoring_performance.json:
+          cache: false

@@ -1,0 +1,140 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m modelsentinel.cli prepare
+    deps:
+    - path: data/raw/housing.csv
+      hash: md5
+      md5: 563ab8de4a72ac47e32eec94a341bb74
+      size: 299
+      isexec: true
+    - path: modelsentinel/cli.py
+      hash: md5
+      md5: 613e80962e23356f3c392b1aa8059340
+      size: 5347
+      isexec: true
+    - path: modelsentinel/data.py
+      hash: md5
+      md5: be91fb9d793da0a38022a7e9d5992348
+      size: 6401
+      isexec: true
+    params:
+      params.yaml:
+        data:
+          seed: 42
+          train_rows: 800
+          reference_rows: 250
+          evaluation_rows: 250
+          monitoring_rows: 250
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 76a7d35aaf16758167dc3ea667a46ec4.dir
+      size: 52221
+      nfiles: 7
+  train:
+    cmd: python -m modelsentinel.cli train
+    deps:
+    - path: data/processed/evaluation.csv
+      hash: md5
+      md5: 4da76f7b37499b0425478d30ce26f8b6
+      size: 6929
+    - path: data/processed/reference.csv
+      hash: md5
+      md5: 495ce39ac29a3f4205a21b0866195bad
+      size: 4455
+    - path: data/processed/train.csv
+      hash: md5
+      md5: b70e1dee2257234ea23af680b9231fff
+      size: 22052
+    - path: modelsentinel/lifecycle.py
+      hash: md5
+      md5: 06e35cfb9fc8fa45fd4afe5f93d7db92
+      size: 7943
+      isexec: true
+    - path: modelsentinel/training.py
+      hash: md5
+      md5: 544a0e2953c7a04b7cbbdaa65c9b9714
+      size: 5008
+      isexec: true
+    params:
+      params.yaml:
+        data.seed: 42
+        model:
+          n_estimators: 120
+          min_samples_leaf: 2
+    outs:
+    - path: models/approved.json
+      hash: md5
+      md5: 25445d6c7b31db354a824c99f62f168b
+      size: 292
+    - path: models/versions/baseline
+      hash: md5
+      md5: a76b9fffef21ba3ffdb73f556ecb1b01.dir
+      size: 5497467
+      nfiles: 2
+    - path: reports/baseline_metrics.json
+      hash: md5
+      md5: f4b9ee95544a51edc61681c095a58c67
+      size: 88
+  feature_drift:
+    cmd: python -m modelsentinel.cli drift --batch 
+      data/processed/feature_drift.csv
+    deps:
+    - path: data/processed/feature_drift.csv
+      hash: md5
+      md5: 62e400f6d4924851ee52234d97214489
+      size: 4562
+    - path: models/approved.json
+      hash: md5
+      md5: 25445d6c7b31db354a824c99f62f168b
+      size: 292
+    - path: models/versions/baseline
+      hash: md5
+      md5: a76b9fffef21ba3ffdb73f556ecb1b01.dir
+      size: 5497467
+      nfiles: 2
+    - path: modelsentinel/drift.py
+      hash: md5
+      md5: 700192f2ee29c21f60fbe8711bc9854a
+      size: 2721
+      isexec: true
+    params:
+      params.yaml:
+        monitoring.drift_share_threshold: 0.25
+    outs:
+    - path: reports/data_drift
+      hash: md5
+      md5: e5f4fb1cee63de35cd20be0c2ec38642.dir
+      size: 3073366
+      nfiles: 2
+  labelled_performance:
+    cmd: python -m modelsentinel.cli evaluate-batch --batch 
+      data/processed/concept_drift.csv
+    deps:
+    - path: data/processed/concept_drift.csv
+      hash: md5
+      md5: dad621528608dae8b46cce77985d0b00
+      size: 6924
+    - path: models/approved.json
+      hash: md5
+      md5: 25445d6c7b31db354a824c99f62f168b
+      size: 292
+    - path: models/versions/baseline
+      hash: md5
+      md5: a76b9fffef21ba3ffdb73f556ecb1b01.dir
+      size: 5497467
+      nfiles: 2
+    - path: modelsentinel/lifecycle.py
+      hash: md5
+      md5: 06e35cfb9fc8fa45fd4afe5f93d7db92
+      size: 7943
+      isexec: true
+    params:
+      params.yaml:
+        monitoring.performance_mae_multiplier: 1.2
+    outs:
+    - path: reports/monitoring_performance.json
+      hash: md5
+      md5: 832c35c4b53dd7338f2e7aa74a1f0be8
+      size: 251
