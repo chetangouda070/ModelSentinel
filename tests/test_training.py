@@ -27,3 +27,24 @@ def test_training_logs_only_held_out_metrics(
     assert set(metrics) == {"mae", "rmse", "r2"}
     assert metrics == pytest.approx(evaluate_model(model, evaluation))
     assert (prepared_project / "models" / "test-model.joblib").is_file()
+
+
+def test_evaluation_rows_are_rejected_after_api_type_conversion(
+    prepared_project: Path,
+) -> None:
+    params = load_params(prepared_project / "params.yaml")
+    evaluation = pd.read_csv(
+        prepared_project / "data" / "processed" / "concept_evaluation.csv"
+    )
+    api_batch = evaluation.astype({"area": float, "age": float})
+
+    with pytest.raises(ValueError, match="must be disjoint"):
+        train_and_log(
+            training_data=api_batch,
+            evaluation_data=evaluation,
+            model_path=prepared_project / "models" / "leaked.joblib",
+            metrics_path=prepared_project / "reports" / "leaked.json",
+            model_params=params["model"],
+            seed=params["data"]["seed"],
+            run_name="leaked-run",
+        )

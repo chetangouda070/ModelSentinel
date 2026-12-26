@@ -62,22 +62,21 @@ def evaluate_model(model: Pipeline, data: pd.DataFrame) -> dict[str, float]:
     return metrics
 
 
+def _row_hashes(data: pd.DataFrame) -> set[int]:
+    # Hashes depend on dtype, and API batches hold floats where CSVs hold integers.
+    numeric_columns = [*NUMERIC_COLUMNS, TARGET_COLUMN]
+    rows = data[[*FEATURE_COLUMNS, TARGET_COLUMN]].astype(
+        {**dict.fromkeys(numeric_columns, "float64"), "location": str}
+    )
+    return set(pd.util.hash_pandas_object(rows, index=False))
+
+
 def _validate_separate_rows(
     training_data: pd.DataFrame, evaluation_data: pd.DataFrame
 ) -> None:
     if TARGET_COLUMN not in evaluation_data:
         raise ValueError("Evaluation data must contain labelled price values")
-    training_hashes = set(
-        pd.util.hash_pandas_object(
-            training_data[FEATURE_COLUMNS + [TARGET_COLUMN]], index=False
-        )
-    )
-    evaluation_hashes = set(
-        pd.util.hash_pandas_object(
-            evaluation_data[FEATURE_COLUMNS + [TARGET_COLUMN]], index=False
-        )
-    )
-    if training_hashes.intersection(evaluation_hashes):
+    if _row_hashes(training_data) & _row_hashes(evaluation_data):
         raise ValueError("Training and evaluation rows must be disjoint")
 
 

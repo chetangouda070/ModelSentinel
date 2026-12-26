@@ -138,18 +138,21 @@ def main() -> None:
     parser.add_argument(
         "--batch",
         type=Path,
-        default=Path("data/processed/feature_drift.csv"),
+        help="Batch CSV (default: feature_drift.csv inside the project root)",
     )
     parser.add_argument("--root", type=Path, default=PROJECT_ROOT)
     args = parser.parse_args()
     project_root = args.root.resolve()
     params = load_params(project_root / "params.yaml")
+    batch_path = args.batch or (
+        project_root / "data" / "processed" / "feature_drift.csv"
+    )
 
     commands = {
         "prepare": lambda: prepare(project_root, params),
         "train": lambda: train(project_root, params),
-        "drift": lambda: drift(project_root, params, args.batch),
-        "evaluate-batch": lambda: evaluate_batch(project_root, params, args.batch),
+        "drift": lambda: drift(project_root, params, batch_path),
+        "evaluate-batch": lambda: evaluate_batch(project_root, params, batch_path),
         "candidate": lambda: candidate(project_root, params),
         "bootstrap": lambda: bootstrap(project_root, params),
         "demo": lambda: run_demo(project_root, params),

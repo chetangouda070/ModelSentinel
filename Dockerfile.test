@@ -13,4 +13,5 @@ RUN pip install --no-cache-dir -r requirements-dev.txt
 COPY . .
 RUN python -m ruff check . && python -m pytest -q
 
-CMD ["dvc", "repro"]
+# .dockerignore excludes .git and .dvc, so create a standalone DVC workspace.
+CMD ["sh", "-c", "{ [ -d .dvc ] || dvc init --no-scm; } && dvc repro"]
