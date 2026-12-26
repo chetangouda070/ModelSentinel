@@ -22,6 +22,9 @@ DRIFT_ALERTS = Counter("modelsentinel_drift_alerts_total", "Detected data drift 
 PROMOTIONS = Counter(
     "modelsentinel_promotions_total", "Candidate model promotion decisions", ["result"]
 )
+# Export both series at zero so Prometheus increase() sees the first decision.
+for _result in ("promoted", "rejected"):
+    PROMOTIONS.labels(result=_result)
 
 
 class HousingRecord(BaseModel):
@@ -119,7 +122,12 @@ def create_app(project_root: Path = PROJECT_ROOT) -> FastAPI:
                     )
                 ).inc()
             return result
-        except (FileNotFoundError, ValueError, OSError) as error:
+        except OSError as error:
+            logger.exception("Monitoring files are unavailable")
+            raise HTTPException(
+                status_code=503, detail="Monitoring is unavailable"
+            ) from error
+        except ValueError as error:
             logger.exception("Monitoring batch failed")
             raise HTTPException(status_code=400, detail=str(error)) from error
 

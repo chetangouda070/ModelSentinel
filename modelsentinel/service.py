@@ -1,5 +1,6 @@
 import logging
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
 import pandas as pd
@@ -20,6 +21,7 @@ class ModelService:
         self.project_root = project_root
         self.params = params
         self.model_dir = project_root / "models"
+        self._monitor_lock = Lock()
 
     def predict(self, features: pd.DataFrame) -> tuple[list[float], str]:
         model, manifest = load_approved_model(self.model_dir)
@@ -35,7 +37,12 @@ class ModelService:
         }
 
     def monitor(self, batch: pd.DataFrame, report_name: str = "live") -> dict[str, Any]:
-        _, manifest = load_approved_model(self.model_dir)
+        # Requests run in threads and share the report and candidate file paths.
+        with self._monitor_lock:
+            return self._monitor(batch, report_name)
+
+    def _monitor(self, batch: pd.DataFrame, report_name: str) -> dict[str, Any]:
+        model, manifest = load_approved_model(self.model_dir)
         reference_path = self.model_dir / manifest["reference_path"]
         reference = pd.read_csv(reference_path)
         report = create_drift_report(
@@ -47,7 +54,6 @@ class ModelService:
             ),
         )
 
-        model, _ = load_approved_model(self.model_dir)
         performance = evaluate_monitoring_performance(
             model,
             batch,
